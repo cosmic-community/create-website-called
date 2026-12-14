@@ -3,6 +3,7 @@ import './globals.css'
 import Header from '@/components/Header'
 import Footer from '@/components/Footer'
 import CosmicBadge from '@/components/CosmicBadge'
+import ScrollToTop from '@/components/ScrollToTop'
 import { getSiteSettings } from '@/lib/content'
 import { getMetafieldValue } from '@/lib/cosmic'
 
@@ -44,6 +45,7 @@ export default async function RootLayout({
               <script defer src="https://insights.cosmicinsights.dev/script.js" data-project="6b1f4930ba8e1b27ddf1e4ca"></script>
       </head>
       <body className="font-sans">
+        <ScrollToTop />
         <Header settings={settings} />
         <main>{children}</main>
         <Footer settings={settings} />
