@@ -12,6 +12,10 @@ function isSafeUrl(url: string): boolean {
   return /^(https?:\/\/|mailto:|tel:|\/|#)/i.test(url)
 }
 
+function lineAt(lines: string[], index: number): string {
+  return lines[index] ?? ''
+}
+
 function renderInline(text: string, keyPrefix: string): ReactNode[] {
   const parts = text.split(INLINE_PATTERN)
   const nodes: ReactNode[] = []
@@ -21,12 +25,14 @@ function renderInline(text: string, keyPrefix: string): ReactNode[] {
     const key = `${keyPrefix}-${index}`
 
     const image = part.match(/^!\[([^\]]*)\]\(([^)\s]+)\)$/)
-    if (image && isSafeUrl(image[2])) {
+    const imageAlt = image?.[1] ?? ''
+    const imageSrc = image?.[2]
+    if (imageSrc && isSafeUrl(imageSrc)) {
       nodes.push(
         <img
           key={key}
-          src={image[2]}
-          alt={image[1]}
+          src={imageSrc}
+          alt={imageAlt}
           className="my-4 h-auto max-w-full rounded-2xl"
         />
       )
@@ -34,16 +40,18 @@ function renderInline(text: string, keyPrefix: string): ReactNode[] {
     }
 
     const link = part.match(/^\[([^\]]+)\]\(([^)\s]+)\)$/)
-    if (link && isSafeUrl(link[2])) {
-      const external = /^https?:\/\//i.test(link[2])
+    const linkText = link?.[1] ?? ''
+    const linkHref = link?.[2]
+    if (linkHref && isSafeUrl(linkHref)) {
+      const external = /^https?:\/\//i.test(linkHref)
       nodes.push(
         <a
           key={key}
-          href={link[2]}
+          href={linkHref}
           className="font-semibold text-brand-purple underline hover:text-brand-purple-dark"
           {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
         >
-          {renderInline(link[1], key)}
+          {renderInline(linkText, key)}
         </a>
       )
       return
@@ -111,7 +119,7 @@ function renderMarkdown(source: string): ReactNode[] {
   let i = 0
 
   while (i < lines.length) {
-    const line = lines[i]
+    const line = lineAt(lines, i)
     const trimmed = line.trim()
     const key = `b${blocks.length}`
 
@@ -123,8 +131,8 @@ function renderMarkdown(source: string): ReactNode[] {
     if (trimmed.startsWith('```')) {
       const codeLines: string[] = []
       i++
-      while (i < lines.length && !lines[i].trim().startsWith('```')) {
-        codeLines.push(lines[i])
+      while (i < lines.length && !lineAt(lines, i).trim().startsWith('```')) {
+        codeLines.push(lineAt(lines, i))
         i++
       }
       i++
@@ -138,11 +146,12 @@ function renderMarkdown(source: string): ReactNode[] {
 
     const heading = trimmed.match(HEADING_PATTERN)
     if (heading) {
-      const level = heading[1].length
+      const level = (heading[1] ?? '#').length
+      const headingText = heading[2] ?? ''
       const Tag = `h${level}` as 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
       blocks.push(
-        <Tag key={key} className={`pt-2 ${HEADING_CLASSES[level]}`}>
-          {renderInline(heading[2], key)}
+        <Tag key={key} className={`pt-2 ${HEADING_CLASSES[level] ?? ''}`}>
+          {renderInline(headingText, key)}
         </Tag>
       )
       i++
@@ -157,8 +166,8 @@ function renderMarkdown(source: string): ReactNode[] {
 
     if (QUOTE_PATTERN.test(trimmed)) {
       const quoteLines: string[] = []
-      while (i < lines.length && QUOTE_PATTERN.test(lines[i].trim())) {
-        quoteLines.push(lines[i].trim().replace(QUOTE_PATTERN, ''))
+      while (i < lines.length && QUOTE_PATTERN.test(lineAt(lines, i).trim())) {
+        quoteLines.push(lineAt(lines, i).trim().replace(QUOTE_PATTERN, ''))
         i++
       }
       blocks.push(
@@ -171,8 +180,8 @@ function renderMarkdown(source: string): ReactNode[] {
 
     if (UL_PATTERN.test(line)) {
       const items: string[] = []
-      while (i < lines.length && UL_PATTERN.test(lines[i])) {
-        items.push(lines[i].replace(UL_PATTERN, ''))
+      while (i < lines.length && UL_PATTERN.test(lineAt(lines, i))) {
+        items.push(lineAt(lines, i).replace(UL_PATTERN, ''))
         i++
       }
       blocks.push(
@@ -187,8 +196,8 @@ function renderMarkdown(source: string): ReactNode[] {
 
     if (OL_PATTERN.test(line)) {
       const items: string[] = []
-      while (i < lines.length && OL_PATTERN.test(lines[i])) {
-        items.push(lines[i].replace(OL_PATTERN, ''))
+      while (i < lines.length && OL_PATTERN.test(lineAt(lines, i))) {
+        items.push(lineAt(lines, i).replace(OL_PATTERN, ''))
         i++
       }
       blocks.push(
@@ -202,8 +211,8 @@ function renderMarkdown(source: string): ReactNode[] {
     }
 
     const paragraphLines: string[] = []
-    while (i < lines.length && lines[i].trim() && !startsBlock(lines[i].trim())) {
-      paragraphLines.push(lines[i].trim())
+    while (i < lines.length && lineAt(lines, i).trim() && !startsBlock(lineAt(lines, i).trim())) {
+      paragraphLines.push(lineAt(lines, i).trim())
       i++
     }
     if (paragraphLines.length === 0) {
